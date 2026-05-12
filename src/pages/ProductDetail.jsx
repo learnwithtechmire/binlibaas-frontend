@@ -2,16 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Heart, Share2, Truck, Shield, RotateCcw, Minus, Plus, ShoppingBag, Star, ChevronRight, Check } from 'lucide-react';
 import { useCart } from './CartContext.jsx';
-import alkaramProducts from '../../products.json';
+import { useProducts } from './ProductContext.jsx';
+import { useCurrency } from './CurrencyContext.jsx';
+import { useWishlist } from './WishlistContext.jsx';
 
-const allProducts = alkaramProducts.map(product => ({
-  ...product,
-  price: product.price === "PKR 0" ? "PKR 4,500" : product.price,
-  category: product.name.includes('SHIRT') ? 'Ready to Wear' : 'Unstitched'
-}));
-
-const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-const colors = [
+const DEFAULT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const DEFAULT_COLORS = [
   { name: 'Black', hex: '#1a1a1a' },
   { name: 'Navy', hex: '#1e3a5f' },
   { name: 'Maroon', hex: '#800000' },
@@ -23,24 +19,87 @@ const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { addToWishlist, isInWishlist } = useWishlist();
   const [product, setProduct] = useState(null);
   const [selectedSize, setSelectedSize] = useState('M');
-  const [selectedColor, setSelectedColor] = useState(colors[0]);
+  const [selectedColor, setSelectedColor] = useState(DEFAULT_COLORS[0]);
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [activeTab, setActiveTab] = useState('description');
-  const [isWishlisted, setIsWishlisted] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
+  const [reviews, setReviews] = useState([]);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ name: '', email: '', rating: 5, comment: '' });
+
+  const { products, loading } = useProducts();
+  const { formatPrice } = useCurrency();
+  const getImageUrl = (path) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `http://localhost:8000${path}`;
+  };
 
   useEffect(() => {
-    const foundProduct = allProducts.find(p => p.id === parseInt(id));
-    if (foundProduct) {
-      setProduct(foundProduct);
-    } else {
-      navigate('/products');
+    if (!loading && products.length > 0) {
+      const foundProduct = products.find(p => p.id === parseInt(id));
+      if (foundProduct) {
+        const prodSizes = foundProduct.sizes?.length > 0 ? foundProduct.sizes : DEFAULT_SIZES;
+        const prodColors = foundProduct.colors?.length > 0 ? foundProduct.colors : DEFAULT_COLORS;
+        
+        setProduct({
+          ...foundProduct,
+          category: foundProduct.name.includes('SHIRT') ? 'Ready to Wear' : 'Unstitched',
+          sizes: prodSizes,
+          colors: prodColors
+        });
+        
+        setSelectedSize(prodSizes[0]);
+        setSelectedColor(prodColors[0]);
+      } else {
+        navigate('/products');
+      }
     }
     window.scrollTo(0, 0);
-  }, [id, navigate]);
+  }, [id, navigate, products, loading]);
+
+  const fetchReviews = async () => {
+    try {
+      const response = await fetch(`http://localhost:8000/api/reviews/?product=${id}`);
+      if (response.ok) {
+        const data = await response.json();
+        setReviews(data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch reviews:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (product) {
+      fetchReviews();
+    }
+  }, [product, id]);
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    setSubmittingReview(true);
+    try {
+      const response = await fetch('http://localhost:8000/api/reviews/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...reviewForm, product: id }),
+      });
+      if (response.ok) {
+        setReviewForm({ name: '', email: '', rating: 5, comment: '' });
+        fetchReviews();
+        alert('Review submitted successfully!');
+      }
+    } catch (err) {
+      alert('Failed to submit review. Please try again.');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const handleAddToCart = () => {
     addToCart(product, quantity, selectedSize, selectedColor);
@@ -58,7 +117,7 @@ const ProductDetail = () => {
     alert('Link copied to clipboard!');
   };
 
-  if (!product) {
+  if (loading || !product) {
     return (
       <div className="min-h-screen bg-ivory flex items-center justify-center">
         <div className="animate-spin w-12 h-12 border-4 border-gold border-t-transparent rounded-full" />
@@ -67,7 +126,7 @@ const ProductDetail = () => {
   }
 
   // Generate additional images for gallery
-  const productImages = [product.image, product.image, product.image, product.image];
+  const productImages = [product.image, ...(product.gallery?.map(img => img.image) || [])];
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-ivory to-white text-charcoal pt-24">
@@ -89,7 +148,7 @@ const ProductDetail = () => {
             {/* Main Image */}
             <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-white shadow-xl">
               <img
-                src={productImages[activeImage]}
+                src={getImageUrl(productImages[activeImage])}
                 alt={product.name}
                 className="w-full h-full object-cover"
               />
@@ -99,10 +158,10 @@ const ProductDetail = () => {
                 </div>
               )}
               <button
-                onClick={() => setIsWishlisted(!isWishlisted)}
-                className="absolute top-6 right-6 w-12 h-12 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-gold hover:text-white transition-all"
+                onClick={() => addToWishlist(product)}
+                className={`absolute top-6 right-6 w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all ${isInWishlist(product.id) ? 'bg-gold text-white' : 'bg-white text-charcoal hover:bg-gold hover:text-white'}`}
               >
-                <Heart size={20} className={isWishlisted ? 'fill-red-500 text-red-500' : ''} />
+                <Heart size={20} fill={isInWishlist(product.id) ? "currentColor" : "none"} className={isInWishlist(product.id) ? 'text-white' : ''} />
               </button>
               <button
                 onClick={handleShare}
@@ -122,7 +181,7 @@ const ProductDetail = () => {
                   className={`aspect-square rounded-xl overflow-hidden border-2 transition-all ${activeImage === index ? 'border-gold shadow-lg' : 'border-gray-200 hover:border-gold/50'
                     }`}
                 >
-                  <img src={img} alt={`${product.name} ${index + 1}`} className="w-full h-full object-cover" />
+                  <img src={getImageUrl(img)} alt={`${product.name} ${index + 1}`} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -142,7 +201,7 @@ const ProductDetail = () => {
                 </div>
               </div>
               <h1 className="text-3xl md:text-4xl font-bold mb-3">{product.name}</h1>
-              <p className="text-3xl font-bold text-gold">{product.price}</p>
+              <p className="text-3xl font-bold text-gold">{formatPrice(product.price)}</p>
             </div>
 
             {/* Description */}
@@ -153,13 +212,13 @@ const ProductDetail = () => {
 
             {/* Color Selection */}
             <div>
-              <p className="font-semibold mb-3">Color: <span className="text-gray-600">{selectedColor.name}</span></p>
-              <div className="flex gap-3">
-                {colors.map((color) => (
+              <p className="font-semibold mb-3">Color: <span className="text-gray-600">{selectedColor?.name}</span></p>
+              <div className="flex gap-3 flex-wrap">
+                {product.colors?.map((color) => (
                   <button
                     key={color.name}
                     onClick={() => setSelectedColor(color)}
-                    className={`w-10 h-10 rounded-full border-2 transition-all ${selectedColor.name === color.name ? 'border-gold scale-110 shadow-lg' : 'border-gray-200'
+                    className={`w-10 h-10 rounded-full border-2 transition-all ${selectedColor?.name === color.name ? 'border-gold scale-110 shadow-lg' : 'border-gray-200'
                       }`}
                     style={{ backgroundColor: color.hex }}
                     title={color.name}
@@ -169,19 +228,18 @@ const ProductDetail = () => {
             </div>
 
             {/* Size Selection */}
-            <div>
+            <div className="mt-6">
               <div className="flex items-center justify-between mb-3">
                 <p className="font-semibold">Size: <span className="text-gold">{selectedSize}</span></p>
-                <button className="text-sm text-gold hover:underline">Size Guide</button>
               </div>
               <div className="flex gap-2 flex-wrap">
-                {sizes.map((size) => (
+                {product.sizes?.map((size) => (
                   <button
                     key={size}
                     onClick={() => setSelectedSize(size)}
                     className={`w-12 h-12 rounded-xl font-semibold text-sm transition-all ${selectedSize === size
-                        ? 'bg-charcoal text-white shadow-lg'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      ? 'bg-charcoal text-white shadow-lg'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                       }`}
                   >
                     {size}
@@ -217,8 +275,8 @@ const ProductDetail = () => {
               <button
                 onClick={handleAddToCart}
                 className={`flex-1 py-3 md:py-4 rounded-xl font-bold uppercase tracking-wider flex items-center justify-center gap-2 md:gap-3 transition-all shadow-lg text-sm md:text-base ${addedToCart
-                    ? 'bg-green-500 text-white'
-                    : 'bg-charcoal text-white hover:bg-gold'
+                  ? 'bg-green-500 text-white'
+                  : 'bg-charcoal text-white hover:bg-gold'
                   }`}
               >
                 {addedToCart ? (
@@ -227,7 +285,7 @@ const ProductDetail = () => {
                   <><ShoppingBag size={18} className="md:w-5 md:h-5" /> Add to Cart</>
                 )}
               </button>
-              <button 
+              <button
                 onClick={handleBuyNow}
                 className="px-6 md:px-8 py-3 md:py-4 rounded-xl border-2 border-charcoal font-bold uppercase tracking-wider hover:bg-charcoal hover:text-white transition-all text-sm md:text-base"
               >
@@ -259,8 +317,8 @@ const ProductDetail = () => {
                     key={tab}
                     onClick={() => setActiveTab(tab)}
                     className={`pb-4 font-semibold capitalize transition-all whitespace-nowrap text-sm md:text-base ${activeTab === tab
-                        ? 'text-gold border-b-2 border-gold'
-                        : 'text-gray-500 hover:text-charcoal'
+                      ? 'text-gold border-b-2 border-gold'
+                      : 'text-gray-500 hover:text-charcoal'
                       }`}
                   >
                     {tab}
@@ -311,37 +369,126 @@ const ProductDetail = () => {
                   </div>
                 )}
                 {activeTab === 'reviews' && (
-                  <div className="space-y-6">
-                    {[1, 2, 3].map((review) => (
-                      <div key={review} className="border-b border-gray-200 pb-6">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className="w-10 h-10 rounded-full bg-gold/20 flex items-center justify-center font-bold text-gold">
-                            A{review}
+                  <div className="space-y-8">
+                    {/* Add Review Form */}
+                    <div className="bg-gray-50 p-6 md:p-8 rounded-2xl border border-gray-100">
+                      <h3 className="text-xl font-bold mb-6">Write a Review</h3>
+                      <form onSubmit={handleSubmitReview} className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                            <label className="text-sm font-semibold text-gray-600">Your Name</label>
+                            <input
+                              required
+                              type="text"
+                              value={reviewForm.name}
+                              onChange={(e) => setReviewForm({ ...reviewForm, name: e.target.value })}
+                              className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-gold outline-none transition-all"
+                              placeholder="Enter your name"
+                            />
                           </div>
-                          <div>
-                            <p className="font-semibold">Ayesha K.</p>
-                            <div className="flex text-gold text-sm">★★★★★</div>
+                          <div className="space-y-1">
+                            <label className="text-sm font-semibold text-gray-600">Email Address</label>
+                            <input
+                              required
+                              type="email"
+                              value={reviewForm.email}
+                              onChange={(e) => setReviewForm({ ...reviewForm, email: e.target.value })}
+                              className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-gold outline-none transition-all"
+                              placeholder="Enter your email"
+                            />
                           </div>
-                          <span className="text-gray-400 text-sm ml-auto">2 weeks ago</span>
                         </div>
-                        <p className="text-gray-600">
-                          Absolutely love this piece! The quality is amazing and it fits perfectly.
-                          Will definitely be ordering more.
-                        </p>
-                      </div>
-                    ))}
+                        <div className="space-y-1">
+                          <label className="text-sm font-semibold text-gray-600">Rating</label>
+                          <div className="flex gap-2">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                onClick={() => setReviewForm({ ...reviewForm, rating: star })}
+                                className="transition-transform hover:scale-110"
+                              >
+                                <Star
+                                  size={24}
+                                  className={star <= reviewForm.rating ? 'text-gold fill-gold' : 'text-gray-300'}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-sm font-semibold text-gray-600">Your Review</label>
+                          <textarea
+                            required
+                            rows="4"
+                            value={reviewForm.comment}
+                            onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                            className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-gold outline-none transition-all resize-none"
+                            placeholder="Share your experience..."
+                          />
+                        </div>
+                        <button
+                          disabled={submittingReview}
+                          className="bg-charcoal text-white px-8 py-3 rounded-xl font-bold uppercase tracking-wider hover:bg-gold transition-all disabled:opacity-50"
+                        >
+                          {submittingReview ? 'Submitting...' : 'Post Review'}
+                        </button>
+                      </form>
+                    </div>
+
+                    <div className="h-px bg-gray-100" />
+
+                    {/* Reviews List */}
+                    <div className="space-y-6">
+                      <h3 className="text-xl font-bold mb-4">Customer Reviews ({reviews.length})</h3>
+                      {reviews.length > 0 ? (
+                        reviews.map((review) => (
+                          <div key={review.id} className="border-b border-gray-100 pb-6 last:border-0">
+                            <div className="flex items-center gap-3 mb-3">
+                              <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center font-bold text-gold">
+                                {review.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <p className="font-semibold">{review.name}</p>
+                                <div className="flex text-gold text-xs gap-0.5">
+                                  {[...Array(5)].map((_, i) => (
+                                    <Star key={i} size={12} fill={i < review.rating ? "currentColor" : "none"} className={i < review.rating ? "text-gold" : "text-gray-300"} />
+                                  ))}
+                                </div>
+                              </div>
+                              <span className="text-gray-400 text-sm ml-auto">
+                                {new Date(review.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <p className="text-gray-600 leading-relaxed">
+                              {review.comment}
+                            </p>
+                            {review.reply && (
+                              <div className="mt-4 bg-gray-50 border-l-2 border-gold p-4 rounded-r-xl">
+                                <p className="text-xs font-bold text-gold uppercase tracking-widest mb-1">Bin Libas Official</p>
+                                <p className="text-gray-700 text-sm italic">"{review.reply}"</p>
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-12 bg-gray-50 rounded-2xl">
+                          <p className="text-gray-500">No reviews yet. Be the first to review this product!</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
                 {activeTab === 'shipping' && (
                   <div className="space-y-4 text-gray-600">
                     <p>
-                      We offer free shipping on all orders above PKR 5,000. Orders are typically processed
+                      We offer free shipping on all orders above {formatPrice(5000)}. Orders are typically processed
                       within 24 hours and delivered within 3-5 business days across Pakistan.
                     </p>
                     <div className="bg-gray-50 p-6 rounded-xl mt-4">
                       <h4 className="font-bold text-charcoal mb-3">Delivery Options</h4>
                       <ul className="space-y-2">
-                        <li>Standard Delivery: 3-5 business days (Free over PKR 5,000)</li>
+                        <li>Standard Delivery: 3-5 business days (Free over {formatPrice(5000)})</li>
                         <li>Express Delivery: 1-2 business days (Additional charges apply)</li>
                         <li>Cash on Delivery available</li>
                       </ul>
@@ -365,7 +512,7 @@ const ProductDetail = () => {
             </button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {allProducts.slice(0, 4).map((item) => (
+            {products.slice(0, 4).map((item) => (
               <div
                 key={item.id}
                 onClick={() => navigate(`/product/${item.id}`)}
@@ -373,14 +520,14 @@ const ProductDetail = () => {
               >
                 <div className="aspect-[3/4] rounded-2xl overflow-hidden mb-4 bg-white shadow-md">
                   <img
-                    src={item.image}
+                    src={getImageUrl(item.image)}
                     alt={item.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <p className="text-xs text-gold uppercase tracking-wider font-bold mb-1">{item.category}</p>
+                <p className="text-xs text-gold uppercase tracking-wider font-bold mb-1">{item.name.includes('SHIRT') ? 'Ready to Wear' : 'Unstitched'}</p>
                 <h3 className="font-bold group-hover:text-gold transition-colors line-clamp-1">{item.name}</h3>
-                <p className="text-gray-600 font-semibold">{item.price}</p>
+                <p className="text-gray-600 font-semibold">{formatPrice(item.price)}</p>
               </div>
             ))}
           </div>

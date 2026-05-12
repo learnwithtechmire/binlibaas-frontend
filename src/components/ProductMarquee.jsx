@@ -1,22 +1,44 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ShoppingBag, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination, Autoplay } from 'swiper/modules';
-import alkaramProducts from '../../products.json';
+import { useProducts } from '../pages/ProductContext.jsx';
+import { useCart } from '../pages/CartContext.jsx';
 
 // Import Swiper styles
 import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
-const products = alkaramProducts.map(product => ({
-  ...product,
-  price: product.price === "PKR 0" ? "PKR 4,500" : product.price,
-  category: product.name.includes('SHIRT') ? 'Ready to Wear' : 'Embroidered Suits'
-}));
-
 const ProductMarquee = ({ id, limit = 8 }) => {
+  const { products: contextProducts, loading } = useProducts();
+  const getImageUrl = (path) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `http://localhost:8000${path}`;
+  };
+  const { addToCart } = useCart();
+  const navigate = useNavigate();
+
+  const handleQuickAdd = (e, product) => {
+    e.stopPropagation();
+    const defaultSize = product.sizes?.length > 0 ? product.sizes[0] : 'M';
+    const defaultColor = product.colors?.length > 0 ? product.colors[0] : { name: 'Black', hex: '#1a1a1a' };
+    addToCart(product, 1, defaultSize, defaultColor);
+    alert(`${product.name} added to cart!`);
+  };
+
+  const products = useMemo(() => {
+    return contextProducts.map(product => ({
+      ...product,
+      category: product.name.includes('SHIRT') ? 'Ready to Wear' : 'Embroidered Suits'
+    }));
+  }, [contextProducts]);
+
   const displayedProducts = products.slice(0, limit);
+
+  if (loading) return null;
 
   return (
     <section id={id} className="py-16 md:py-24 bg-ivory text-charcoal overflow-hidden">
@@ -83,7 +105,7 @@ const ProductMarquee = ({ id, limit = 8 }) => {
         >
           {displayedProducts.map((product) => (
             <SwiperSlide key={product.id}>
-              <div className="group h-full">
+              <div className="group h-full cursor-pointer" onClick={() => navigate(`/product/${product.id}`)}>
                 {/* Product Card */}
                 <div className="bg-white shadow-lg hover:shadow-2xl transition-all duration-500 h-full">
                   {/* Image Container */}
@@ -94,7 +116,7 @@ const ProductMarquee = ({ id, limit = 8 }) => {
                       </div>
                     )}
                     <img
-                      src={product.image}
+                      src={getImageUrl(product.image)}
                       alt={product.name}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
@@ -103,7 +125,7 @@ const ProductMarquee = ({ id, limit = 8 }) => {
 
                     {/* Quick Add Button */}
                     <div className="absolute bottom-3 left-3 right-3 md:bottom-4 md:left-4 md:right-4 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
-                      <button className="w-full bg-white text-charcoal py-2.5 md:py-3 flex items-center justify-center gap-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.15em] hover:bg-gold hover:text-white transition-all shadow-xl">
+                      <button onClick={(e) => handleQuickAdd(e, product)} className="w-full bg-white text-charcoal py-2.5 md:py-3 flex items-center justify-center gap-2 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.15em] hover:bg-gold hover:text-white transition-all shadow-xl">
                         <ShoppingBag size={14} />
                         <span className="hidden sm:inline">Add to Bag</span>
                         <span className="sm:hidden">Add</span>

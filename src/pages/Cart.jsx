@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useCart } from "./CartContext.jsx";
 import { Trash2, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { useCurrency } from './CurrencyContext.jsx';
 
 const Cart = () => {
   const { cartItems, removeFromCart, addToCart } = useCart();
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const { formatPrice } = useCurrency();
+  const navigate = useNavigate();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -43,7 +46,7 @@ const Cart = () => {
                       <p className="text-gray-500 text-sm flex items-center gap-2">
                         Color: <span className="w-4 h-4 rounded-full border border-gray-300" style={{ backgroundColor: item.selectedColor.hex }}></span> {item.selectedColor.name}
                       </p>
-                      <p className="font-bold text-gold text-lg mt-2">{item.price}</p>
+                      <p className="font-bold text-gold text-lg mt-2">{formatPrice(item.price)}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
@@ -79,7 +82,7 @@ const Cart = () => {
               <h2 className="text-xl font-bold mb-6 uppercase tracking-widest">Order Summary</h2>
               <div className="flex justify-between border-b border-gray-100 pb-4 mb-4">
                 <span className="text-sm">Subtotal</span>
-                <span className="font-bold">PKR {subtotal.toLocaleString()}</span>
+                <span className="font-bold">{formatPrice(subtotal)}</span>
               </div>
               <div className="flex justify-between border-b border-gray-100 pb-4 mb-4">
                 <span className="text-sm">Shipping</span>
@@ -87,10 +90,10 @@ const Cart = () => {
               </div>
               <div className="flex justify-between mb-8">
                 <span className="font-bold uppercase tracking-widest">Total</span>
-                <span className="font-bold text-gold">PKR {subtotal.toLocaleString()}</span>
+                <span className="font-bold text-gold">{formatPrice(subtotal)}</span>
               </div>
               <button
-                onClick={() => setShowCheckoutModal(true)}
+                onClick={() => navigate('/checkout')}
                 className="w-full bg-charcoal text-white py-4 text-xs font-bold uppercase tracking-[0.2em] hover:bg-gold transition-all"
                 disabled={cartItems.length === 0}
               >
@@ -101,38 +104,7 @@ const Cart = () => {
         </div>
       </div>
 
-      {/* Custom Checkout Modal */}
-      {showCheckoutModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-charcoal/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-md p-8 md:p-12 shadow-2xl relative animate-in zoom-in-95 duration-300">
-            <button 
-              onClick={() => setShowCheckoutModal(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-charcoal transition-colors"
-            >
-              <X size={24} />
-            </button>
-            <div className="text-center">
-              <div className="w-16 h-16 bg-gold/10 rounded-full flex items-center justify-center mx-auto mb-6 text-gold">
-                <ShoppingBag size={32} />
-              </div>
-              <h2 className="text-2xl font-bold mb-4 uppercase tracking-widest">Order Confirmed!</h2>
-              <p className="text-gray-500 mb-8 leading-relaxed">
-                Thank you for shopping with Bin Libas. Your order has been received and is being processed. 
-                Our representative will contact you shortly for confirmation.
-              </p>
-              <button 
-                onClick={() => {
-                  setShowCheckoutModal(false);
-                  window.location.href = '/';
-                }}
-                className="w-full bg-charcoal text-white py-4 text-xs font-bold uppercase tracking-[0.2em] hover:bg-gold transition-all"
-              >
-                Continue Shopping
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+
     </div>
   );
 };

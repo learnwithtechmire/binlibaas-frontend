@@ -11,13 +11,13 @@ const About = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    
-    gsap.fromTo(statsRef.current, 
+
+    gsap.fromTo(statsRef.current,
       { y: 60, opacity: 0 },
-      { 
-        y: 0, 
-        opacity: 1, 
-        duration: 0.8, 
+      {
+        y: 0,
+        opacity: 1,
+        duration: 0.8,
         stagger: 0.15,
         ease: 'power3.out',
         scrollTrigger: {
@@ -34,9 +34,9 @@ const About = () => {
       <section className="relative h-[60vh] min-h-[500px] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-charcoal/60 z-10" />
-          <img 
-            src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&q=80&w=1920" 
-            alt="About Bin Libas" 
+          <img
+            src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&q=80&w=1920"
+            alt="About Bin Libas"
             className="w-full h-full object-cover"
           />
         </div>
@@ -71,9 +71,9 @@ const About = () => {
             </div>
             <div className="relative">
               <div className="aspect-[4/5] overflow-hidden">
-                <img 
-                  src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&q=80&w=800" 
-                  alt="Fashion Collection" 
+                <img
+                  src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&q=80&w=800"
+                  alt="Fashion Collection"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -95,7 +95,7 @@ const About = () => {
               What We <span className="italic font-serif text-gold">Do?</span>
             </h2>
           </div>
-          
+
           <div className="grid md:grid-cols-3 gap-8">
             {[
               { icon: Heart, title: "Premium Collections", desc: "We create fashion that tells a story. Our mission is to provide premium unstitched and stitched collections that combine comfort with style." },
@@ -136,9 +136,9 @@ const About = () => {
             </div>
             <div className="relative">
               <div className="aspect-[4/5] overflow-hidden">
-                <img 
-                  src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=800" 
-                  alt="Fashion Mission" 
+                <img
+                  src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=800"
+                  alt="Fashion Mission"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -160,7 +160,7 @@ const About = () => {
               Brands We <span className="italic font-serif text-gold">Offer</span>
             </h2>
           </div>
-          
+
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 md:gap-6">
             {['Bin Libas', 'Nisha by Nishat', 'Alkaram Studio', 'Zellbury', 'Maria.B', 'Junaid Jamshed (J.)', 'Ideas by Gul Ahmed'].map((brand, index) => (
               <div key={index} className="bg-white p-6 text-center shadow-sm hover:shadow-md transition-shadow border border-gray-100">
@@ -180,7 +180,7 @@ const About = () => {
               Frequently Asked <span className="italic font-serif text-gold">Questions</span>
             </h2>
           </div>
-          
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 mx-auto">
             {[
               { q: "Can I purchase a return shipping label?", a: "Currently, we do not provide pre-paid return shipping labels. If you need to return an item, please use a reliable and trackable courier service to send the package back to our warehouse address." },
@@ -207,7 +207,7 @@ const About = () => {
               Contact <span className="italic font-serif text-gold">Information</span>
             </h2>
           </div>
-          
+
           <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             <div className="text-center space-y-4">
               <div className="w-16 h-16 bg-gold/20 rounded-full flex items-center justify-center mx-auto">
@@ -217,7 +217,7 @@ const About = () => {
               <p className="text-white/70 text-sm">0300-7904231</p>
               <p className="text-white/70 text-sm">0323-0000883</p>
             </div>
-            
+
             <div className="text-center space-y-4">
               <div className="w-16 h-16 bg-gold/20 rounded-full flex items-center justify-center mx-auto">
                 <Mail className="w-6 h-6 text-gold" />
@@ -225,7 +225,7 @@ const About = () => {
               <h3 className="font-bold tracking-tight">Email</h3>
               <p className="text-white/70 text-sm">mianusmanjee09@gmail.com</p>
             </div>
-            
+
             <div className="text-center space-y-4">
               <div className="w-16 h-16 bg-gold/20 rounded-full flex items-center justify-center mx-auto">
                 <MapPin className="w-6 h-6 text-gold" />

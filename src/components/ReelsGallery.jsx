@@ -15,6 +15,7 @@ const reelsData = [
     category: 'RTW',
     title: 'SHIRT, TROUSER',
     price: 'PKR 12,990',
+    link: 'https://www.tiktok.com/@binlibaas/video/1'
   },
   {
     id: 2,
@@ -23,6 +24,7 @@ const reelsData = [
     category: 'RTW',
     title: 'SHIRT, TROUSER',
     price: 'PKR 9,690',
+    link: 'https://www.facebook.com/reel/1'
   },
   {
     id: 3,
@@ -31,7 +33,8 @@ const reelsData = [
     category: 'RTS',
     title: 'SHIRT, TROUSER',
     price: 'PKR 6,792',
-    oldPrice: 'PKR 8,490'
+    oldPrice: 'PKR 8,490',
+    link: 'https://www.tiktok.com/@binlibaas/video/2'
   },
   {
     id: 4,
@@ -40,7 +43,8 @@ const reelsData = [
     category: 'RTS',
     title: 'SHIRT, TROUSER',
     price: 'PKR 6,792',
-    oldPrice: 'PKR 8,490'
+    oldPrice: 'PKR 8,490',
+    link: 'https://www.facebook.com/reel/2'
   },
   {
     id: 5,
@@ -49,6 +53,7 @@ const reelsData = [
     category: 'RTS',
     title: 'SHIRT, TROUSER',
     price: 'PKR 9,990',
+    link: 'https://www.tiktok.com/@binlibaas/video/3'
   },
   {
     id: 6,
@@ -57,6 +62,7 @@ const reelsData = [
     category: 'RTW',
     title: 'SHIRT, TROUSER',
     price: 'PKR 8,990',
+    link: 'https://www.facebook.com/reel/3'
   },
   {
     id: 7,
@@ -65,6 +71,7 @@ const reelsData = [
     category: 'RTW',
     title: 'SHIRT, TROUSER',
     price: 'PKR 7,990',
+    link: 'https://www.tiktok.com/@binlibaas/video/4'
   },
   {
     id: 8,
@@ -73,7 +80,8 @@ const reelsData = [
     category: 'RTS',
     title: 'SHIRT, TROUSER',
     price: 'PKR 5,990',
-    oldPrice: 'PKR 7,990'
+    oldPrice: 'PKR 7,990',
+    link: 'https://www.facebook.com/reel/4'
   }
 ];
 
@@ -126,7 +134,12 @@ const ReelsGallery = () => {
         >
           {reelsData.map((reel) => (
             <SwiperSlide key={reel.id}>
-              <div className="relative aspect-[9/16] rounded-lg md:rounded-xl overflow-hidden group cursor-pointer">
+              <a 
+                href={reel.link} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="relative block aspect-[9/16] rounded-lg md:rounded-xl overflow-hidden group cursor-pointer"
+              >
                 {/* Background Video/Image */}
                 <img 
                   src={reel.videoImg} 
@@ -163,7 +176,7 @@ const ReelsGallery = () => {
                   </div>
 
                 </div>
-              </div>
+              </a>
             </SwiperSlide>
           ))}
         </Swiper>

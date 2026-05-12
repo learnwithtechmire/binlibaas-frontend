@@ -1,30 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { SlidersHorizontal, Grid3X3, LayoutGrid, ChevronDown } from 'lucide-react';
 import ProductGrid from '../components/ProductGrid';
-import alkaramProducts from '../../products.json';
-
-const allProducts = alkaramProducts.map((product, index) => {
-  // Use actual category from JSON if it's Accessories, otherwise categorize by index
-  let category = product.category;
-
-  if (category === 'Women') {
-    // Categorize Women products into Ready to Wear, Unstitched, Luxe Edition based on index
-    if (index % 3 === 0) {
-      category = 'Ready to Wear';
-    } else if (index % 3 === 1) {
-      category = 'Unstitched';
-    } else {
-      category = 'Luxe Edition';
-    }
-  }
-
-  return {
-    ...product,
-    price: product.price === "PKR 0" ? "PKR 4,500" : product.price,
-    category: category
-  };
-});
+import { useProducts } from '../pages/ProductContext.jsx';
 
 const sortOptions = ['Featured', 'Price: Low to High', 'Price: High to Low', 'Newest'];
 
@@ -56,6 +34,13 @@ const categoryData = {
     description: 'Bags, scarves & more to complete your perfect ensemble',
     image: '/accessories.jpg',
     filter: 'Accessories'
+  },
+  'jewelry': {
+    title: 'Jewelry',
+    subtitle: 'Timeless Elegance',
+    description: 'Exquisite necklaces, bangles and earrings to sparkle on every occasion',
+    image: '/jewelry.jpg',
+    filter: 'Jewelry'
   }
 };
 
@@ -66,6 +51,17 @@ const CategoryPage = () => {
   const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [gridView, setGridView] = useState('4col');
   const dropdownRef = React.useRef(null);
+  const { products: contextProducts } = useProducts();
+
+  const products = useMemo(() => {
+    return contextProducts.map((product, index) => {
+      let cat = product.category;
+      if (cat === 'Women') {
+        cat = index % 3 === 0 ? 'Ready to Wear' : index % 3 === 1 ? 'Unstitched' : 'Luxe Edition';
+      }
+      return { ...product, category: cat };
+    });
+  }, [contextProducts]);
 
   const category = categoryData[categorySlug];
 
@@ -110,7 +106,7 @@ const CategoryPage = () => {
               <span className="font-semibold text-charcoal whitespace-nowrap">{category.title}</span>
               <span className="text-gray-400">|</span>
               <span className="text-gray-500 text-xs md:text-sm whitespace-nowrap">
-                {allProducts.filter(p => category.filter === 'All' ? true : p.category === category.filter).length} products
+                {products.filter(p => category.filter === 'All' ? true : p.category === category.filter).length} products
               </span>
             </div>
 

@@ -4,51 +4,50 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Heart, ShoppingBag, Eye, Check } from 'lucide-react';
 import { useCart } from '../pages/CartContext.jsx';
-import alkaramProducts from '../../products.json';
+import { useProducts } from '../pages/ProductContext.jsx';
+import { useCurrency } from '../pages/CurrencyContext.jsx';
+import { useWishlist } from '../pages/WishlistContext.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const allProducts = alkaramProducts.map((product, index) => {
-  // Use actual category from JSON if it's Accessories, otherwise categorize by index
-  let category = product.category;
-
-  if (category === 'Women') {
-    // Categorize Women products into Ready to Wear, Unstitched, Luxe Edition based on index
-    if (index % 3 === 0) {
-      category = 'Ready to Wear';
-    } else if (index % 3 === 1) {
-      category = 'Unstitched';
-    } else {
-      category = 'Luxe Edition';
-    }
-  }
-
-  return {
-    ...product,
-    price: product.price === "PKR 0" ? "PKR 4,500" : product.price,
-    category: category
-  };
-});
 
 const ProductGrid = ({ id, limit = null, category = 'All', sortBy = 'Featured', gridView = '4col' }) => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { products, loading, error } = useProducts();
+  const { formatPrice } = useCurrency();
+  const { addToWishlist, isInWishlist } = useWishlist();
+
+  const handleWishlist = (e, product) => {
+    e.stopPropagation();
+    addToWishlist(product);
+  };
+  const getImageUrl = (path) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `http://localhost:8000${path}`;
+  };
 
   const handleQuickAdd = (e, product) => {
     e.stopPropagation(); // Prevent navigation to product page
     // Default options for quick add
-    const defaultSize = 'M';
-    const defaultColor = { name: 'Black', hex: '#1a1a1a' };
+    const defaultSize = product.sizes?.length > 0 ? product.sizes[0] : 'M';
+    const defaultColor = product.colors?.length > 0 ? product.colors[0] : { name: 'Black', hex: '#1a1a1a' };
     addToCart(product, 1, defaultSize, defaultColor);
     alert(`${product.name} added to cart!`);
   };
 
   const filteredProducts = useMemo(() => {
-    let filtered = allProducts;
+    let filtered = products.map((product, index) => {
+      let cat = product.category;
+      if (cat === 'Women') {
+        cat = index % 3 === 0 ? 'Ready to Wear' : index % 3 === 1 ? 'Unstitched' : 'Luxe Edition';
+      }
+      return { ...product, category: cat };
+    });
 
     // Filter by category
     if (category !== 'All') {
-      filtered = allProducts.filter(p => p.category === category);
+      filtered = filtered.filter(p => p.category === category);
     }
 
     // Sort products
@@ -70,7 +69,7 @@ const ProductGrid = ({ id, limit = null, category = 'All', sortBy = 'Featured', 
     // 'Featured' keeps original order
 
     return limit ? filtered.slice(0, limit) : filtered;
-  }, [category, limit, sortBy]);
+  }, [products, category, limit, sortBy]);
 
   const sectionRef = useRef(null);
   const itemsRef = useRef([]);
@@ -91,6 +90,22 @@ const ProductGrid = ({ id, limit = null, category = 'All', sortBy = 'Featured', 
       }
     );
   }, []);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center py-20">
+        <div className="w-8 h-8 border-2 border-gold border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-20 text-red-500">
+        <p>Failed to load products. Please try again later.</p>
+      </div>
+    );
+  }
 
   return (
     <section ref={sectionRef} id={id} className="py-16 bg-ivory text-charcoal">
@@ -121,7 +136,7 @@ const ProductGrid = ({ id, limit = null, category = 'All', sortBy = 'Featured', 
 
                 {/* Image */}
                 <img
-                  src={product.image}
+                  src={getImageUrl(product.image)}
                   alt={product.name}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
@@ -131,8 +146,11 @@ const ProductGrid = ({ id, limit = null, category = 'All', sortBy = 'Featured', 
 
                 {/* Action Buttons */}
                 <div className="absolute top-4 right-4 flex flex-col gap-2 translate-x-12 group-hover:translate-x-0 transition-transform duration-300">
-                  <button className="w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center text-charcoal hover:bg-gold hover:text-white transition-all">
-                    <Heart size={18} />
+                  <button 
+                    onClick={(e) => handleWishlist(e, product)}
+                    className={`w-10 h-10 rounded-full shadow-lg flex items-center justify-center transition-all ${isInWishlist(product.id) ? 'bg-gold text-white' : 'bg-white text-charcoal hover:bg-gold hover:text-white'}`}
+                  >
+                    <Heart size={18} fill={isInWishlist(product.id) ? "currentColor" : "none"} />
                   </button>
                   <button className="w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center text-charcoal hover:bg-gold hover:text-white transition-all">
                     <Eye size={18} />
@@ -141,7 +159,7 @@ const ProductGrid = ({ id, limit = null, category = 'All', sortBy = 'Featured', 
 
                 {/* Add to Cart Button */}
                 <div className="absolute bottom-4 left-4 right-4 translate-y-20 group-hover:translate-y-0 transition-transform duration-300">
-                  <button 
+                  <button
                     onClick={(e) => handleQuickAdd(e, product)}
                     className="w-full bg-white text-charcoal py-4 rounded-xl text-sm font-bold uppercase tracking-wider hover:bg-gold hover:text-white transition-all shadow-xl flex items-center justify-center gap-2"
                   >
@@ -159,7 +177,7 @@ const ProductGrid = ({ id, limit = null, category = 'All', sortBy = 'Featured', 
                 </div>
                 <h3 className="text-lg font-bold group-hover:text-gold transition-colors line-clamp-1">{product.name}</h3>
                 <div className="flex items-center justify-between">
-                  <p className="text-charcoal font-bold text-lg">{product.price}</p>
+                  <p className="text-charcoal font-bold text-lg">{formatPrice(product.price)}</p>
                   <div className="flex text-gold text-sm">
                     ★★★★★
                   </div>
